@@ -17,7 +17,8 @@ create table if not exists public.events (
 create table if not exists public.rsvps (
   id         uuid primary key default gen_random_uuid(),
   event_id   uuid not null references public.events(id) on delete cascade,
-  name       text not null check (char_length(trim(name)) between 1 and 100),
+  name       text not null constraint rsvps_name_valido
+               check (char_length(name) between 2 and 20 and name ~ '^[A-Za-zÀ-ÖØ-öø-ÿ ]+$'),
   created_at timestamptz not null default now()
 );
 

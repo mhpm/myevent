@@ -59,6 +59,14 @@ function BlurredBackground({ src }) {
   )
 }
 
+// Nombres: solo letras (con acentos y ñ) y espacios, máximo 20 caracteres
+const MAX_NAME = 20
+const NOT_ALLOWED = /[^A-Za-zÀ-ÖØ-öø-ÿ ]/g
+
+function cleanName(value) {
+  return value.replace(NOT_ALLOWED, '').replace(/ {2,}/g, ' ').replace(/^ /, '').slice(0, MAX_NAME)
+}
+
 export default function Invite() {
   const { id } = useParams()
   const doneKey = `confirmado-${id}`
@@ -83,8 +91,11 @@ export default function Invite() {
 
   async function confirm(e) {
     e.preventDefault()
-    const clean = name.trim()
-    if (!clean) return
+    const clean = cleanName(name).trim()
+    if (clean.replace(/ /g, '').length < 2) {
+      setError('Escribe tu nombre (mínimo 2 letras).')
+      return
+    }
     setSending(true)
     setError('')
     const { error: err } = await supabase.from('rsvps').insert({ event_id: id, name: clean })
@@ -129,12 +140,18 @@ export default function Invite() {
                 <span className="mb-1 block text-sm font-medium">Tu nombre</span>
                 <input
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(cleanName(e.target.value))
+                    setError('')
+                  }}
                   placeholder="Escribe tu nombre"
-                  maxLength={100}
+                  autoComplete="name"
                   required
                   className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
                 />
+                <span className="mt-1 block text-right text-xs text-stone-400">
+                  {name.length}/{MAX_NAME}
+                </span>
               </label>
               {error && <p className="text-sm text-red-600">{error}</p>}
               <button
