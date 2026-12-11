@@ -103,7 +103,7 @@ export default function Invite() {
   if (status === 'notfound') return <p className="p-10 text-center text-stone-500">Esta invitación no existe o fue eliminada.</p>
 
   return (
-    <main className="relative isolate min-h-screen px-4 py-8">
+    <main className="relative isolate min-h-screen px-6 py-10 sm:py-12">
       <BlurredBackground src={event.image_url} />
       <div className="mx-auto max-w-xl">
       <EventCard event={event}>
