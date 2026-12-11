@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import confetti from 'canvas-confetti'
 import { EventMap } from '../components/Map'
@@ -59,6 +59,40 @@ function BlurredBackground({ src }) {
   )
 }
 
+// Portada que se toca para abrir la invitación (y así poder iniciar la música)
+function OpenCover({ event, onOpen }) {
+  return (
+    <div className="fixed inset-0 z-40 isolate flex items-center justify-center bg-rose-50 px-6">
+      <BlurredBackground src={event.image_url} />
+      <div className="w-full max-w-sm rounded-3xl bg-white/80 p-8 text-center shadow-xl shadow-rose-900/10 ring-1 ring-black/5 backdrop-blur">
+        <p className="text-5xl">💌</p>
+        <p className="mt-4 text-sm font-medium uppercase tracking-wide text-rose-600">Estás invitado a</p>
+        <h1 className="mt-1 text-2xl font-bold">{event.title}</h1>
+        <button
+          onClick={onOpen}
+          autoFocus
+          className="mt-6 w-full animate-pulse rounded-xl bg-rose-600 py-3 text-lg font-semibold text-white hover:bg-rose-700 focus:animate-none"
+        >
+          Abrir invitación
+        </button>
+        <p className="mt-3 text-xs text-stone-500">🎵 Esta invitación tiene música</p>
+      </div>
+    </div>
+  )
+}
+
+function MusicButton({ playing, onToggle }) {
+  return (
+    <button
+      onClick={onToggle}
+      aria-label={playing ? 'Pausar música' : 'Reproducir música'}
+      className="fixed right-4 bottom-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-white/90 text-xl shadow-lg ring-1 ring-black/10 backdrop-blur hover:scale-105"
+    >
+      <span className={playing ? 'animate-spin [animation-duration:3s]' : ''}>{playing ? '🎵' : '🔇'}</span>
+    </button>
+  )
+}
+
 // Nombres: solo letras (con acentos y ñ) y espacios, máximo 20 caracteres
 const MAX_NAME = 20
 const NOT_ALLOWED = /[^A-Za-zÀ-ÖØ-öø-ÿ ]/g
@@ -76,11 +110,46 @@ export default function Invite() {
   const [sending, setSending] = useState(false)
   const [confirmedAs, setConfirmedAs] = useState(() => localStorage.getItem(doneKey))
   const [error, setError] = useState('')
+  const [opened, setOpened] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const audioRef = useRef(null)
+
+  async function playMusic() {
+    try {
+      await audioRef.current?.play()
+    } catch {
+      setPlaying(false)
+    }
+  }
+
+  function toggleMusic() {
+    const audio = audioRef.current
+    if (!audio) return
+    if (audio.paused) playMusic()
+    else audio.pause()
+  }
+
+  // Pausa la música si el invitado cambia de app/pestaña y la retoma al volver
+  useEffect(() => {
+    let resume = false
+    function onVisibility() {
+      const audio = audioRef.current
+      if (!audio) return
+      if (document.hidden) {
+        resume = !audio.paused
+        audio.pause()
+      } else if (resume) {
+        audio.play().catch(() => {})
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
 
   useEffect(() => {
     supabase
       .from('events')
-      .select('id, title, description, event_date, location, image_url, lat, lng')
+      .select('id, title, description, event_date, location, image_url, lat, lng, music_url')
       .eq('id', id)
       .maybeSingle()
       .then(({ data }) => {
@@ -116,6 +185,29 @@ export default function Invite() {
   return (
     <main className="relative isolate min-h-screen px-6 py-10 sm:py-12">
       <BlurredBackground src={event.image_url} />
+      {event.music_url && (
+        <>
+          <audio
+            ref={audioRef}
+            src={event.music_url}
+            loop
+            preload="auto"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+          />
+          {opened ? (
+            <MusicButton playing={playing} onToggle={toggleMusic} />
+          ) : (
+            <OpenCover
+              event={event}
+              onOpen={() => {
+                setOpened(true)
+                playMusic()
+              }}
+            />
+          )}
+        </>
+      )}
       <div className="mx-auto max-w-xl">
       <EventCard event={event}>
         <div className="pt-4">

@@ -10,6 +10,7 @@ create table if not exists public.events (
   image_url   text,
   lat         double precision,
   lng         double precision,
+  music_url   text,
   admin_token uuid not null default gen_random_uuid(),
   created_at  timestamptz not null default now()
 );
@@ -37,7 +38,7 @@ drop policy if exists "ver eventos" on public.events;
 create policy "ver eventos" on public.events for select to anon, authenticated using (true);
 
 revoke select on public.events from anon, authenticated;
-grant select (id, title, description, event_date, location, image_url, lat, lng, created_at)
+grant select (id, title, description, event_date, location, image_url, lat, lng, music_url, created_at)
   on public.events to anon, authenticated;
 
 -- 3) Permisos de confirmaciones: cualquiera puede confirmar,
@@ -91,7 +92,8 @@ create or replace function public.update_event(
   p_location    text,
   p_image_url   text,
   p_lat         double precision default null,
-  p_lng         double precision default null
+  p_lng         double precision default null,
+  p_music_url   text default null
 )
 returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -107,12 +109,13 @@ begin
     location    = nullif(trim(p_location), ''),
     image_url   = p_image_url,
     lat         = p_lat,
-    lng         = p_lng
+    lng         = p_lng,
+    music_url   = p_music_url
   where id = p_event_id and admin_token = p_token;
 
   return found;
 end;
 $$;
 
-grant execute on function public.update_event(uuid, uuid, text, text, timestamptz, text, text, double precision, double precision)
+grant execute on function public.update_event(uuid, uuid, text, text, timestamptz, text, text, double precision, double precision, text)
   to anon, authenticated;

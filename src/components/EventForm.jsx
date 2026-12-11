@@ -13,17 +13,17 @@ function toLocalInput(iso) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-async function uploadImage(eventId, file) {
-  const ext = file.name.split('.').pop()
-  const path = `${eventId}/${Date.now()}.${ext}`
-  const { error } = await supabase.storage.from('invitaciones').upload(path, file)
+async function uploadFile(eventId, file, prefix = '') {
+  const ext = file.name.split('.').pop().toLowerCase()
+  const path = `${eventId}/${prefix}${Date.now()}.${ext}`
+  const { error } = await supabase.storage.from('invitaciones').upload(path, file, { contentType: file.type || undefined })
   if (error) throw error
   return supabase.storage.from('invitaciones').getPublicUrl(path).data.publicUrl
 }
 
 /**
  * Formulario de evento para crear o editar.
- * onSave(values) recibe { title, description, location, event_date (ISO|null), image_url }
+ * onSave(values) recibe { title, description, location, event_date (ISO|null), image_url, lat, lng, music_url }
  */
 export default function EventForm({ eventId, initial, heading, submitLabel, savingLabel, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -38,6 +38,9 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
   const [imageUrl, setImageUrl] = useState(initial?.image_url ?? null)
   const [image, setImage] = useState(null)
   const [preview, setPreview] = useState(initial?.image_url ?? null)
+  const [musicUrl, setMusicUrl] = useState(initial?.music_url ?? null)
+  const [music, setMusic] = useState(null)
+  const [musicPreview, setMusicPreview] = useState(initial?.music_url ?? null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -62,13 +65,38 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
     setPreview(null)
   }
 
+  function pickMusic(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    const isMp3 = file.type === 'audio/mpeg' || file.name.toLowerCase().endsWith('.mp3')
+    if (!isMp3) {
+      setError('La música debe ser un archivo .mp3.')
+      return
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setError('El .mp3 debe pesar menos de 10 MB.')
+      return
+    }
+    setError('')
+    setMusic(file)
+    setMusicPreview(URL.createObjectURL(file))
+  }
+
+  function removeMusic() {
+    setMusic(null)
+    setMusicUrl(null)
+    setMusicPreview(null)
+  }
+
   async function submit(e) {
     e.preventDefault()
     if (!form.title.trim()) return
     setSaving(true)
     setError('')
     try {
-      const image_url = image ? await uploadImage(eventId, image) : imageUrl
+      const image_url = image ? await uploadFile(eventId, image) : imageUrl
+      const music_url = music ? await uploadFile(eventId, music, 'musica-') : musicUrl
       await onSave({
         title: form.title.trim(),
         description: form.description.trim() || null,
@@ -77,6 +105,7 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
         image_url,
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
+        music_url,
       })
     } catch (err) {
       console.error(err)
@@ -133,6 +162,29 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
             Quitar imagen
           </button>
         )}
+      </div>
+
+      <div>
+        <span className="mb-1 block text-sm font-medium">Música de fondo (.mp3, opcional)</span>
+        {musicPreview ? (
+          <div className="space-y-2 rounded-xl border border-stone-300 p-3">
+            <p className="truncate text-sm text-stone-600">🎵 {music ? music.name : 'Música actual'}</p>
+            <audio src={musicPreview} controls className="w-full" />
+            <div className="flex gap-4 text-sm">
+              <label className="cursor-pointer text-rose-600 hover:underline">
+                Cambiar música
+                <input type="file" accept=".mp3,audio/mpeg" className="hidden" onChange={pickMusic} />
+              </label>
+              <button type="button" onClick={removeMusic} className="text-red-600 hover:underline">Quitar música</button>
+            </div>
+          </div>
+        ) : (
+          <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-stone-300 p-4 text-stone-500 hover:border-rose-400">
+            🎵 Toca para elegir un .mp3 (máx. 10 MB)
+            <input type="file" accept=".mp3,audio/mpeg" className="hidden" onChange={pickMusic} />
+          </label>
+        )}
+        <p className="mt-1 text-xs text-stone-500">Suena cuando el invitado toca “Abrir invitación”.</p>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
