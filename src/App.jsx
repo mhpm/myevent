@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom'
 import { isConfigured } from './lib/supabase'
 import Home from './pages/Home'
+import AccessGate from './components/AccessGate'
 import Invite from './pages/Invite'
 import Admin from './pages/Admin'
 
@@ -21,7 +22,7 @@ export default function App() {
 
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<AccessGate><Home /></AccessGate>} />
       <Route path="/e/:id" element={<Invite />} />
       <Route path="/admin/:id" element={<Admin />} />
       <Route

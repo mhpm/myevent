@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { removeMyEvent, saveMyEvent } from '../lib/myEvents'
 import { EventCard } from './Invite'
 import EventForm from '../components/EventForm'
+import { copyText } from '../lib/clipboard'
 
 export default function Admin() {
   const { id } = useParams()
@@ -44,7 +45,10 @@ export default function Admin() {
   }, [id, token, loadRsvps])
 
   async function copy(text, which) {
-    await navigator.clipboard.writeText(text)
+    if (!(await copyText(text))) {
+      window.prompt('Copia el enlace:', text)
+      return
+    }
     setCopied(which)
     setTimeout(() => setCopied(''), 2000)
   }
@@ -105,9 +109,20 @@ export default function Admin() {
             {copied === 'invite' ? '¡Copiado!' : 'Copiar'}
           </button>
         </div>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className="block rounded-xl bg-green-600 py-2 text-center text-sm font-semibold text-white hover:bg-green-700">
-          Compartir por WhatsApp
-        </a>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={inviteLink}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
+            Vista previa
+          </a>
+          <a href={whatsapp} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-xl bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700">
+            Compartir por WhatsApp
+          </a>
+        </div>
         <p className="text-xs text-stone-500">
           Guarda este link de organizador para ver la lista desde otro dispositivo:{' '}
           <button onClick={() => copy(adminLink, 'admin')} className="text-rose-600 underline">
