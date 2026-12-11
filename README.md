@@ -1,4 +1,4 @@
-# Invitaciones
+# My Events
 
 App sencilla para confirmar asistencia a eventos. React + Vite + Tailwind + Supabase.
 

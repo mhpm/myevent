@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import L from 'leaflet'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import 'leaflet/dist/leaflet.css'
+import { input } from '../lib/ui'
 
 const DEFAULT_CENTER = [23.6, -102.5] // México
 const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -33,7 +34,7 @@ function ClickToPlace({ onChange }) {
 /** Mapa de solo lectura para la invitación */
 export function EventMap({ lat, lng }) {
   return (
-    <div className="isolate overflow-hidden rounded-xl ring-1 ring-black/10">
+    <div className="isolate overflow-hidden rounded-2xl ring-1 ring-stone-900/10">
       <MapContainer center={[lat, lng]} zoom={16} scrollWheelZoom={false} className="h-56 w-full">
         <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
         <Marker position={[lat, lng]} icon={pinIcon} />
@@ -89,15 +90,15 @@ export function LocationPicker({ value, onChange }) {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search(e)}
           placeholder="Buscar dirección o lugar"
-          className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-4 py-2 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+          className={`${input} min-w-0 flex-1`}
         />
-        <button type="button" onClick={search} disabled={searching} className="rounded-xl bg-stone-800 px-4 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-60">
+        <button type="button" onClick={search} disabled={searching} className="rounded-2xl bg-stone-900 px-4 text-sm font-semibold text-white transition hover:bg-stone-700 disabled:opacity-60">
           {searching ? '…' : 'Buscar'}
         </button>
       </div>
 
       {results.length > 0 && (
-        <ul className="divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white text-sm">
+        <ul className="divide-y divide-stone-100 overflow-hidden rounded-2xl border border-stone-200 bg-white text-sm">
           {results.map((r) => (
             <li key={r.place_id}>
               <button
@@ -106,7 +107,7 @@ export function LocationPicker({ value, onChange }) {
                   place(Number(r.lat), Number(r.lon))
                   setResults([])
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-rose-50"
+                className="w-full px-4 py-3 text-left hover:bg-rose-50"
               >
                 {r.display_name}
               </button>
@@ -115,7 +116,7 @@ export function LocationPicker({ value, onChange }) {
         </ul>
       )}
 
-      <div className="isolate overflow-hidden rounded-xl ring-1 ring-black/10">
+      <div className="isolate overflow-hidden rounded-2xl ring-1 ring-stone-900/10">
         <MapContainer center={position ?? DEFAULT_CENTER} zoom={position ? 16 : 5} className="h-64 w-full">
           <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
           <ClickToPlace onChange={(p) => onChange(p)} />

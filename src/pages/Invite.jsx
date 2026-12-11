@@ -6,30 +6,53 @@ import { directionsLinks } from '../lib/maps'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/myEvents'
 import { DEFAULT_ACCENT, accentStyle } from '../lib/color'
+import { input } from '../lib/ui'
 
 function EventLocation({ lat, lng, accent }) {
   const links = directionsLinks(lat, lng)
   return (
-    <div className="space-y-2 pt-3">
+    <div className="space-y-3">
       <EventMap lat={lat} lng={lng} />
-      <div className="flex gap-2">
-        <a href={links.google} target="_blank" rel="noreferrer" className="flex-1 rounded-xl py-2 text-center text-sm font-semibold hover:brightness-95" style={accentStyle(accent)}>Cómo llegar</a>
-      </div>
+      <a
+        href={links.google}
+        target="_blank"
+        rel="noreferrer"
+        className="flex items-center justify-center gap-2 rounded-2xl py-3 text-sm font-semibold transition hover:brightness-95 active:scale-[0.98]"
+        style={accentStyle(accent)}
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 11 22 2l-9 19-2-8-8-2Z" /></svg>
+        Cómo llegar
+      </a>
     </div>
+  )
+}
+
+function DetailRow({ icon, children }) {
+  return (
+    <li className="flex items-center gap-3 text-stone-600">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-50 text-base" aria-hidden="true">{icon}</span>
+      <span className="first-letter:uppercase">{children}</span>
+    </li>
   )
 }
 
 export function EventCard({ event, children }) {
   return (
-    <article className="overflow-hidden rounded-2xl bg-white shadow-xl shadow-rose-900/10 ring-1 ring-black/5">
+    <article className="overflow-hidden rounded-3xl bg-white shadow-xl shadow-rose-900/10 ring-1 ring-stone-900/5">
       {event.image_url && (
         <img src={event.image_url} alt={`Invitación: ${event.title}`} className="w-full object-contain" />
       )}
-      <div className="space-y-2 p-6">
-        <h1 className="text-2xl font-bold">{event.title}</h1>
-        {event.event_date && <p className="text-stone-600">📅 {formatDate(event.event_date)}</p>}
-        {event.location && <p className="text-stone-600">📍 {event.location}</p>}
-        {event.description && <p className="whitespace-pre-line pt-2">{event.description}</p>}
+      <div className="space-y-6 p-6 sm:p-8">
+        <div>
+          <h1 className="text-2xl font-bold leading-tight tracking-tight text-stone-900 sm:text-3xl">{event.title}</h1>
+          {(event.event_date || event.location) && (
+            <ul className="mt-4 space-y-3">
+              {event.event_date && <DetailRow icon="📅">{formatDate(event.event_date)}</DetailRow>}
+              {event.location && <DetailRow icon="📍">{event.location}</DetailRow>}
+            </ul>
+          )}
+          {event.description && <p className="mt-5 whitespace-pre-line leading-relaxed text-stone-700">{event.description}</p>}
+        </div>
         {event.lat != null && event.lng != null && <EventLocation lat={event.lat} lng={event.lng} accent={event.accent_color} />}
         {children}
       </div>
@@ -184,7 +207,7 @@ export default function Invite() {
   if (status === 'notfound') return <p className="p-10 text-center text-stone-500">Esta invitación no existe o fue eliminada.</p>
 
   return (
-    <main className="relative isolate min-h-screen px-6 py-10 sm:py-12">
+    <main className="relative isolate min-h-screen px-6 pt-10 pb-24 sm:pt-12">
       <BlurredBackground src={event.image_url} />
       {event.music_url && (
         <>
@@ -211,26 +234,28 @@ export default function Invite() {
       )}
       <div className="mx-auto max-w-xl">
       <EventCard event={event}>
-        <div className="pt-4">
+        <div className="border-t border-stone-100 pt-6">
           {confirmedAs ? (
-            <div className="rounded-xl bg-green-50 p-4 text-center text-green-800">
-              <p className="text-lg font-semibold">¡Listo, {confirmedAs}! 🎉</p>
-              <p>Tu asistencia quedó confirmada.</p>
+            <div className="rounded-2xl bg-green-50 px-5 py-6 text-center text-green-800">
+              <p className="text-4xl">🎉</p>
+              <p className="mt-2 text-lg font-semibold">¡Listo, {confirmedAs}!</p>
+              <p className="text-green-700">Tu asistencia quedó confirmada.</p>
               <button
                 onClick={() => {
                   localStorage.removeItem(doneKey)
                   setConfirmedAs(null)
                   setName('')
                 }}
-                className="mt-2 text-sm text-green-700 underline"
+                className="mt-3 text-sm font-medium text-green-700 underline-offset-2 hover:underline"
               >
                 Confirmar a otra persona
               </button>
             </div>
           ) : (
             <form onSubmit={confirm} className="space-y-3">
+              <h2 className="text-lg font-semibold text-stone-900">¿Nos acompañas?</h2>
               <label className="block">
-                <span className="mb-1 block text-sm font-medium">Tu nombre</span>
+                <span className="sr-only">Tu nombre</span>
                 <input
                   value={name}
                   onChange={(e) => {
@@ -240,16 +265,16 @@ export default function Invite() {
                   placeholder="Escribe tu nombre"
                   autoComplete="name"
                   required
-                  className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
+                  className={input}
                 />
-                <span className="mt-1 block text-right text-xs text-stone-400">
+                <span className="mt-1.5 block text-right text-xs text-stone-400">
                   {name.length}/{MAX_NAME}
                 </span>
               </label>
               {error && <p className="text-sm text-red-600">{error}</p>}
               <button
                 disabled={sending}
-                className="w-full rounded-xl py-3 text-lg font-semibold hover:brightness-95 disabled:opacity-60"
+                className="w-full rounded-2xl py-3.5 text-lg font-semibold shadow-sm transition hover:brightness-95 active:scale-[0.98] disabled:opacity-60"
                 style={accentStyle(event.accent_color)}
               >
                 {sending ? 'Confirmando…' : 'Confirmar asistencia'}

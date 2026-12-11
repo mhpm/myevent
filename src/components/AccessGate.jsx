@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { clearAccessKey, getAccessKey, setAccessKey } from '../lib/access'
+import { btnPrimary, input } from '../lib/ui'
 
 async function isValid(key) {
   const { data, error } = await supabase.rpc('check_access_key', { p_key: key })
@@ -50,28 +51,35 @@ export default function AccessGate({ children }) {
   if (status === 'open') return children
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 text-center shadow-sm">
-        <p className="text-4xl">🔒</p>
-        <h1 className="text-xl font-bold text-rose-600">Invitaciones</h1>
-        <p className="text-sm text-stone-600">Escribe la clave de acceso para crear y ver tus eventos.</p>
-        <input
-          type="password"
-          value={value}
-          onChange={(e) => {
-            setValue(e.target.value)
-            setError('')
-          }}
-          placeholder="Clave de acceso"
-          autoComplete="current-password"
-          autoFocus
-          className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200"
-        />
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button disabled={sending} className="w-full rounded-xl bg-rose-600 py-3 font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
-          {sending ? 'Revisando…' : 'Entrar'}
-        </button>
-      </form>
+    <main className="flex min-h-dvh flex-col items-center justify-center px-6 py-12">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-white text-3xl shadow-sm ring-1 ring-stone-900/5">
+            💌
+          </div>
+          <h1 className="mt-5 text-2xl font-bold tracking-tight text-stone-900">Mis Eventos</h1>
+          <p className="mt-2 text-stone-500">Escribe tu clave para crear y ver tus eventos.</p>
+        </div>
+        <form onSubmit={submit} className="space-y-3">
+          <input
+            type="password"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value)
+              setError('')
+            }}
+            placeholder="Clave de acceso"
+            aria-label="Clave de acceso"
+            autoComplete="current-password"
+            autoFocus
+            className={`${input} bg-white text-center`}
+          />
+          {error && <p className="text-center text-sm text-red-600">{error}</p>}
+          <button disabled={sending} className={`${btnPrimary} w-full`}>
+            {sending ? 'Revisando…' : 'Entrar'}
+          </button>
+        </form>
+      </div>
     </main>
   )
 }

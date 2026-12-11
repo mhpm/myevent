@@ -3,8 +3,17 @@ import { supabase } from '../lib/supabase'
 import { LocationPicker } from './Map'
 import { DEFAULT_ACCENT, PRESET_COLORS, accentStyle } from '../lib/color'
 
-const input =
-  'w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200'
+import { btnPrimary, btnSecondary, card, input, label } from '../lib/ui'
+
+function Section({ title, hint, children }) {
+  return (
+    <section className={card}>
+      <h2 className="text-base font-semibold text-stone-900">{title}</h2>
+      {hint && <p className="mt-0.5 text-sm text-stone-500">{hint}</p>}
+      <div className="mt-4 space-y-4">{children}</div>
+    </section>
+  )
+}
 
 // ISO -> valor para <input type="datetime-local"> en hora local
 function toLocalInput(iso) {
@@ -117,64 +126,68 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
     }
   }
 
+  const fileBox =
+    'flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-stone-200 bg-stone-50/60 p-5 text-center text-sm text-stone-500 transition hover:border-rose-300 hover:bg-rose-50/40'
+
   return (
-    <form onSubmit={submit} className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-      <h2 className="text-lg font-semibold">{heading}</h2>
+    <form onSubmit={submit} className="space-y-4">
+      {heading && <h2 className="px-1 text-lg font-semibold text-stone-900">{heading}</h2>}
 
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Nombre del evento *</span>
-        <input className={input} value={form.title} onChange={update('title')} placeholder="Cumpleaños de Pedro" required maxLength={120} />
-      </label>
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Section title="Datos del evento">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Fecha y hora</span>
-          <input type="datetime-local" className={input} value={form.event_date} onChange={update('event_date')} />
+          <span className={label}>Nombre del evento *</span>
+          <input className={input} value={form.title} onChange={update('title')} placeholder="Cumpleaños de Pedro" required maxLength={120} />
         </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className={label}>Fecha y hora</span>
+            <input type="datetime-local" className={input} value={form.event_date} onChange={update('event_date')} />
+          </label>
+          <label className="block">
+            <span className={label}>Lugar</span>
+            <input className={input} value={form.location} onChange={update('location')} placeholder="Casa de Pedro" />
+          </label>
+        </div>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium">Lugar</span>
-          <input className={input} value={form.location} onChange={update('location')} placeholder="Casa de Pedro" />
+          <span className={label}>Mensaje para los invitados</span>
+          <textarea rows={3} className={`${input} resize-none`} value={form.description} onChange={update('description')} placeholder="¡Te espero para celebrar!" />
         </label>
-      </div>
+      </Section>
 
-      <div>
-        <span className="mb-1 block text-sm font-medium">Ubicación en el mapa</span>
-        <LocationPicker value={coords} onChange={setCoords} />
-      </div>
-
-      <label className="block">
-        <span className="mb-1 block text-sm font-medium">Mensaje para los invitados</span>
-        <textarea rows={3} className={input} value={form.description} onChange={update('description')} placeholder="¡Te espero para celebrar!" />
-      </label>
-
-      <div>
-        <span className="mb-1 block text-sm font-medium">Imagen de la invitación</span>
-        <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 p-4 text-stone-500 hover:border-rose-400">
+      <Section title="Imagen de la invitación" hint="Se muestra arriba y como fondo de la invitación.">
+        <label className={fileBox}>
           {preview ? (
             <>
-              <img src={preview} alt="Vista previa" className="max-h-64 rounded-lg object-contain" />
-              <span className="mt-2 text-sm text-rose-600">Toca para cambiar la imagen</span>
+              <img src={preview} alt="Vista previa" className="max-h-72 rounded-xl object-contain" />
+              <span className="mt-2 font-medium text-rose-600">Cambiar imagen</span>
             </>
           ) : (
-            <span>Toca para elegir una imagen</span>
+            <>
+              <span className="text-2xl" aria-hidden="true">🖼️</span>
+              <span className="font-medium text-stone-700">Elegir imagen</span>
+              <span className="text-xs">JPG o PNG, máx. 5 MB</span>
+            </>
           )}
           <input type="file" accept="image/*" className="hidden" onChange={pickImage} />
         </label>
         {preview && (
-          <button type="button" onClick={removeImage} className="mt-2 text-sm text-red-600 hover:underline">
+          <button type="button" onClick={removeImage} className="text-sm text-red-600 hover:underline">
             Quitar imagen
           </button>
         )}
-      </div>
+      </Section>
 
-      <div>
-        <span className="mb-1 block text-sm font-medium">Música de fondo (.mp3, opcional)</span>
+      <Section title="Ubicación" hint="Busca la dirección o toca el mapa para poner el pin.">
+        <LocationPicker value={coords} onChange={setCoords} />
+      </Section>
+
+      <Section title="Música de fondo" hint="Opcional. Suena cuando el invitado toca “Abrir invitación”.">
         {musicPreview ? (
-          <div className="space-y-2 rounded-xl border border-stone-300 p-3">
+          <div className="space-y-3">
             <p className="truncate text-sm text-stone-600">🎵 {music ? music.name : 'Música actual'}</p>
             <audio src={musicPreview} controls className="w-full" />
-            <div className="flex gap-4 text-sm">
-              <label className="cursor-pointer text-rose-600 hover:underline">
+            <div className="flex gap-5 text-sm">
+              <label className="cursor-pointer font-medium text-rose-600 hover:underline">
                 Cambiar música
                 <input type="file" accept=".mp3,audio/mpeg" className="hidden" onChange={pickMusic} />
               </label>
@@ -182,17 +195,17 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
             </div>
           </div>
         ) : (
-          <label className="flex cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-stone-300 p-4 text-stone-500 hover:border-rose-400">
-            🎵 Toca para elegir un .mp3 (máx. 10 MB)
+          <label className={fileBox}>
+            <span className="text-2xl" aria-hidden="true">🎵</span>
+            <span className="font-medium text-stone-700">Elegir canción</span>
+            <span className="text-xs">Archivo .mp3, máx. 10 MB</span>
             <input type="file" accept=".mp3,audio/mpeg" className="hidden" onChange={pickMusic} />
           </label>
         )}
-        <p className="mt-1 text-xs text-stone-500">Suena cuando el invitado toca “Abrir invitación”.</p>
-      </div>
+      </Section>
 
-      <div>
-        <span className="mb-1 block text-sm font-medium">Color de los botones</span>
-        <div className="flex flex-wrap items-center gap-2">
+      <Section title="Color de los botones">
+        <div className="grid grid-cols-6 gap-3 sm:flex sm:flex-wrap">
           {PRESET_COLORS.map((c) => {
             const selected = accent.toLowerCase() === c.value
             return (
@@ -203,14 +216,14 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
                 aria-label={c.name}
                 aria-pressed={selected}
                 onClick={() => setAccent(c.value)}
-                className={`h-9 w-9 rounded-full ring-offset-2 transition-transform hover:scale-110 ${selected ? 'ring-2 ring-stone-800' : ''}`}
+                className={`aspect-square w-full rounded-full ring-offset-2 transition hover:scale-110 sm:h-10 sm:w-10 ${selected ? 'ring-2 ring-stone-800' : ''}`}
                 style={{ backgroundColor: c.value }}
               />
             )
           })}
           <label
             title="Otro color"
-            className={`relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] ring-offset-2 hover:scale-110 ${
+            className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] ring-offset-2 transition hover:scale-110 sm:h-10 sm:w-10 ${
               PRESET_COLORS.some((c) => c.value === accent.toLowerCase()) ? '' : 'ring-2 ring-stone-800'
             }`}
           >
@@ -218,25 +231,27 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
             <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
           </label>
         </div>
-        <div className="mt-3 rounded-xl bg-stone-50 p-3">
-          <span className="mb-2 block text-xs text-stone-500">Así se verán los botones de la invitación:</span>
-          <span className="block rounded-xl py-2.5 text-center font-semibold" style={accentStyle(accent)}>
+        <div className="rounded-2xl bg-stone-50 p-4">
+          <span className="mb-3 block text-center text-xs text-stone-500">Así se verán los botones</span>
+          <span className="block rounded-2xl py-3 text-center font-semibold" style={accentStyle(accent)}>
             Confirmar asistencia
           </span>
         </div>
-      </div>
+      </Section>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-
-      <div className="flex gap-3">
-        {onCancel && (
-          <button type="button" onClick={onCancel} disabled={saving} className="flex-1 rounded-xl border border-stone-300 py-3 font-semibold hover:bg-stone-50">
-            Cancelar
+      {/* Barra de guardar: fija abajo en el celular */}
+      <div className="sticky bottom-0 z-10 -mx-5 border-t border-stone-900/5 bg-rose-50/90 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        {error && <p className="mb-2 text-center text-sm text-red-600">{error}</p>}
+        <div className="flex gap-3">
+          {onCancel && (
+            <button type="button" onClick={onCancel} disabled={saving} className={`${btnSecondary} flex-1`}>
+              Cancelar
+            </button>
+          )}
+          <button disabled={saving} className={`${btnPrimary} flex-[2]`}>
+            {saving ? savingLabel : submitLabel}
           </button>
-        )}
-        <button disabled={saving} className="flex-1 rounded-xl bg-rose-600 py-3 font-semibold text-white hover:bg-rose-700 disabled:opacity-60">
-          {saving ? savingLabel : submitLabel}
-        </button>
+        </div>
       </div>
     </form>
   )

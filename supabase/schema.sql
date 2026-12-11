@@ -187,6 +187,33 @@ $$;
 grant execute on function public.create_event(text, uuid, uuid, text, text, timestamptz, text, text, double precision, double precision, text, text)
   to anon, authenticated;
 
+-- Lista de eventos para quien tiene la clave
+create or replace function public.list_events(p_key text)
+returns table (
+  id          uuid,
+  title       text,
+  event_date  timestamptz,
+  admin_token uuid,
+  rsvp_count  bigint,
+  created_at  timestamptz
+)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  if not access_key_ok(p_key) then
+    raise exception 'Clave de acceso incorrecta';
+  end if;
+
+  return query
+    select e.id, e.title, e.event_date, e.admin_token,
+           (select count(*) from rsvps r where r.event_id = e.id) as rsvp_count,
+           e.created_at
+    from events e
+    order by e.created_at desc;
+end;
+$$;
+
+grant execute on function public.list_events(text) to anon, authenticated;
+
 -- 4) TU CLAVE: cámbiala aquí  👇
 insert into public.app_settings (id, access_key_hash)
 values (1, encode(sha256(convert_to('MI-CLAVE-SECRETA', 'UTF8')), 'hex'))

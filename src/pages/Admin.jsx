@@ -2,9 +2,9 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { removeMyEvent, saveMyEvent } from '../lib/myEvents'
-import { EventCard } from './Invite'
 import EventForm from '../components/EventForm'
 import { copyText } from '../lib/clipboard'
+import { btnSecondary, card, page, sectionTitle, shortDate } from '../lib/ui'
 
 export default function Admin() {
   const { id } = useParams()
@@ -87,75 +87,35 @@ export default function Admin() {
     navigate('/')
   }
 
-  if (status === 'loading') return <p className="p-10 text-center text-stone-500">Cargando…</p>
+  if (status === 'loading') return <p className="py-20 text-center text-stone-400">Cargando…</p>
   if (status === 'denied')
     return (
-      <p className="p-10 text-center text-stone-500">
-        Este evento no existe o el link de organizador no es válido.{' '}
-        <Link to="/" className="text-rose-600 underline">Inicio</Link>
-      </p>
+      <main className={`${page} text-center`}>
+        <div className={`${card} py-12`}>
+          <p className="text-4xl">🔍</p>
+          <p className="mt-4 font-semibold text-stone-900">No encontramos este evento</p>
+          <p className="mt-1 text-sm text-stone-500">No existe o el link de organizador no es válido.</p>
+          <Link to="/" className="mt-6 inline-block font-medium text-rose-600 hover:underline">Ir a mis eventos</Link>
+        </div>
+      </main>
     )
 
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`¡Estás invitado a ${event.title}! Confirma aquí: ${inviteLink}`)}`
 
   return (
-    <main className="mx-auto max-w-xl space-y-6 px-4 py-8">
-      <Link to="/" className="text-sm text-rose-600 hover:underline">← Mis eventos</Link>
-
-      <section className="space-y-3 rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="font-semibold">Link para tus invitados</h2>
-        <div className="flex gap-2">
-          <input readOnly value={inviteLink} className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm" />
-          <button onClick={() => copy(inviteLink, 'invite')} className="rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white hover:bg-rose-700">
-            {copied === 'invite' ? '¡Copiado!' : 'Copiar'}
+    <main className={page}>
+      <div className="mb-5 flex items-center justify-between">
+        <Link to="/" className="-ml-2 flex items-center gap-1 rounded-full px-2 py-2 text-sm font-medium text-stone-500 transition hover:text-rose-600">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          Mis eventos
+        </Link>
+        {!editing && (
+          <button onClick={() => setEditing(true)} className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-stone-700 shadow-sm ring-1 ring-stone-900/5 transition hover:text-rose-600">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            Editar
           </button>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          <a
-            href={inviteLink}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>
-            Vista previa
-          </a>
-          <a href={whatsapp} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-xl bg-green-600 py-2 text-sm font-semibold text-white hover:bg-green-700">
-            Compartir por WhatsApp
-          </a>
-        </div>
-        <p className="text-xs text-stone-500">
-          Guarda este link de organizador para ver la lista desde otro dispositivo:{' '}
-          <button onClick={() => copy(adminLink, 'admin')} className="text-rose-600 underline">
-            {copied === 'admin' ? '¡copiado!' : 'copiar link de organizador'}
-          </button>
-        </p>
-      </section>
-
-      <section className="rounded-2xl bg-white p-6 shadow-sm">
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="font-semibold">Confirmados</h2>
-          <span className="rounded-full bg-rose-100 px-3 py-1 text-sm font-bold text-rose-700">{rsvps.length}</span>
-        </div>
-        {rsvps.length === 0 ? (
-          <p className="text-stone-500">Todavía nadie ha confirmado.</p>
-        ) : (
-          <ol className="divide-y divide-stone-100">
-            {rsvps.map((r, i) => (
-              <li key={r.id} className="flex items-center justify-between py-2">
-                <span>
-                  <span className="mr-2 text-stone-400">{i + 1}.</span>
-                  {r.name}
-                </span>
-                <span className="flex items-center gap-3 text-xs text-stone-400">
-                  {new Date(r.created_at).toLocaleDateString('es')}
-                  <button onClick={() => removeRsvp(r)} className="text-red-500 hover:underline">quitar</button>
-                </span>
-              </li>
-            ))}
-          </ol>
         )}
-      </section>
+      </div>
 
       {editing ? (
         <EventForm
@@ -168,18 +128,102 @@ export default function Admin() {
           onCancel={() => setEditing(false)}
         />
       ) : (
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-stone-500">Así ven tus invitados la invitación</h2>
-            <button onClick={() => setEditing(true)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm hover:ring-2 hover:ring-rose-200">
-              ✏️ Editar evento
+        <div className="space-y-4">
+          {/* Resumen */}
+          <section className={card}>
+            <div className="flex items-start gap-4">
+              {event.image_url ? (
+                <img src={event.image_url} alt="" className="h-20 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-stone-900/5" />
+              ) : (
+                <span className="flex h-20 w-16 shrink-0 items-center justify-center rounded-2xl bg-rose-50 text-2xl">🎉</span>
+              )}
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold leading-tight tracking-tight text-stone-900">{event.title}</h1>
+                {event.event_date && <p className="mt-1.5 text-sm text-stone-500">{shortDate(event.event_date)}</p>}
+                {event.location && <p className="truncate text-sm text-stone-500">{event.location}</p>}
+              </div>
+            </div>
+            <div className="mt-5 flex items-center justify-between rounded-2xl bg-rose-50 px-4 py-3">
+              <span className="text-sm font-medium text-rose-700">Confirmados</span>
+              <span className="text-2xl font-bold text-rose-600">{rsvps.length}</span>
+            </div>
+          </section>
+
+          {/* Compartir */}
+          <section className={card}>
+            <h2 className="text-base font-semibold text-stone-900">Invita a tus amigos</h2>
+            <p className="mt-0.5 text-sm text-stone-500">Comparte este link para que confirmen.</p>
+            <div className="mt-4 flex items-center gap-2 rounded-2xl bg-stone-50 p-1.5 pl-4 ring-1 ring-stone-900/5">
+              <span className="min-w-0 flex-1 truncate text-sm text-stone-600">{inviteLink.replace(/^https?:\/\//, '')}</span>
+              <button
+                onClick={() => copy(inviteLink, 'invite')}
+                className={`shrink-0 rounded-xl px-4 py-2 text-sm font-semibold transition ${copied === 'invite' ? 'bg-green-600 text-white' : 'bg-stone-900 text-white hover:bg-stone-700'}`}
+              >
+                {copied === 'invite' ? '¡Copiado!' : 'Copiar'}
+              </button>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <a href={whatsapp} target="_blank" rel="noreferrer" className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3.5 font-semibold text-white shadow-sm transition hover:brightness-95 active:scale-[0.98]">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 0 1 2.2 12C2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9a9.7 9.7 0 0 1 2.9 6.9c0 5.4-4.4 9.8-9.8 9.8zM20.5 3.5A11.8 11.8 0 0 0 12 0C5.4 0 .1 5.3.1 11.9c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.7c1.7.9 3.7 1.4 5.7 1.4 6.6 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.4-8.3z" /></svg>
+                Enviar por WhatsApp
+              </a>
+              <a href={inviteLink} target="_blank" rel="noreferrer" className={btnSecondary}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                Vista previa
+              </a>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed text-stone-400">
+              Para ver este evento desde otro dispositivo sin clave,{' '}
+              <button onClick={() => copy(adminLink, 'admin')} className="font-medium text-rose-600 underline-offset-2 hover:underline">
+                {copied === 'admin' ? '¡link copiado!' : 'copia el link de organizador'}
+              </button>
+              .
+            </p>
+          </section>
+
+          {/* Lista de confirmados */}
+          <section className={card}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-semibold text-stone-900">Lista de confirmados</h2>
+              <span className={sectionTitle}>{rsvps.length} {rsvps.length === 1 ? 'persona' : 'personas'}</span>
+            </div>
+            {rsvps.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-3xl">💭</p>
+                <p className="mt-2 text-sm text-stone-500">Todavía nadie ha confirmado.</p>
+              </div>
+            ) : (
+              <ul className="mt-3 divide-y divide-stone-100">
+                {rsvps.map((r) => (
+                  <li key={r.id} className="flex items-center gap-3 py-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-50 text-sm font-semibold text-rose-600">
+                      {r.name.trim().charAt(0).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium text-stone-800">{r.name}</span>
+                      <span className="block text-xs text-stone-400">{new Date(r.created_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span>
+                    </span>
+                    <button
+                      onClick={() => removeRsvp(r)}
+                      aria-label={`Quitar a ${r.name}`}
+                      title="Quitar"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-stone-300 transition hover:bg-red-50 hover:text-red-500"
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="pt-4 text-center">
+            <button onClick={deleteEvent} className="rounded-full px-4 py-2 text-sm text-stone-400 transition hover:bg-red-50 hover:text-red-600">
+              Eliminar evento
             </button>
           </div>
-          <EventCard event={event} />
         </div>
       )}
-
-      <button onClick={deleteEvent} className="w-full text-sm text-red-600 hover:underline">Eliminar evento</button>
     </main>
   )
 }
