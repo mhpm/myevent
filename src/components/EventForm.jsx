@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { LocationPicker } from './Map'
+import { DEFAULT_ACCENT, PRESET_COLORS, accentStyle } from '../lib/color'
 
 const input =
   'w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200'
@@ -23,7 +24,7 @@ async function uploadFile(eventId, file, prefix = '') {
 
 /**
  * Formulario de evento para crear o editar.
- * onSave(values) recibe { title, description, location, event_date (ISO|null), image_url, lat, lng, music_url }
+ * onSave(values) recibe { title, description, location, event_date (ISO|null), image_url, lat, lng, music_url, accent_color }
  */
 export default function EventForm({ eventId, initial, heading, submitLabel, savingLabel, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -41,6 +42,7 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
   const [musicUrl, setMusicUrl] = useState(initial?.music_url ?? null)
   const [music, setMusic] = useState(null)
   const [musicPreview, setMusicPreview] = useState(initial?.music_url ?? null)
+  const [accent, setAccent] = useState(initial?.accent_color ?? DEFAULT_ACCENT)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -106,6 +108,7 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
         lat: coords?.lat ?? null,
         lng: coords?.lng ?? null,
         music_url,
+        accent_color: accent.toLowerCase(),
       })
     } catch (err) {
       console.error(err)
@@ -185,6 +188,42 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
           </label>
         )}
         <p className="mt-1 text-xs text-stone-500">Suena cuando el invitado toca “Abrir invitación”.</p>
+      </div>
+
+      <div>
+        <span className="mb-1 block text-sm font-medium">Color de los botones</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {PRESET_COLORS.map((c) => {
+            const selected = accent.toLowerCase() === c.value
+            return (
+              <button
+                key={c.value}
+                type="button"
+                title={c.name}
+                aria-label={c.name}
+                aria-pressed={selected}
+                onClick={() => setAccent(c.value)}
+                className={`h-9 w-9 rounded-full ring-offset-2 transition-transform hover:scale-110 ${selected ? 'ring-2 ring-stone-800' : ''}`}
+                style={{ backgroundColor: c.value }}
+              />
+            )
+          })}
+          <label
+            title="Otro color"
+            className={`relative flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[conic-gradient(red,yellow,lime,cyan,blue,magenta,red)] ring-offset-2 hover:scale-110 ${
+              PRESET_COLORS.some((c) => c.value === accent.toLowerCase()) ? '' : 'ring-2 ring-stone-800'
+            }`}
+          >
+            <span className="sr-only">Otro color</span>
+            <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" />
+          </label>
+        </div>
+        <div className="mt-3 rounded-xl bg-stone-50 p-3">
+          <span className="mb-2 block text-xs text-stone-500">Así se verán los botones de la invitación:</span>
+          <span className="block rounded-xl py-2.5 text-center font-semibold" style={accentStyle(accent)}>
+            Confirmar asistencia
+          </span>
+        </div>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}

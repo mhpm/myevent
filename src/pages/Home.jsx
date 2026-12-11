@@ -28,6 +28,7 @@ export default function Home() {
       p_lat: values.lat,
       p_lng: values.lng,
       p_music_url: values.music_url,
+      p_accent_color: values.accent_color,
     })
     if (error?.message?.includes('Clave de acceso')) {
       // la clave cambió: pedirla de nuevo

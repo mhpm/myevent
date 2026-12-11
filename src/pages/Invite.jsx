@@ -5,15 +5,15 @@ import { EventMap } from '../components/Map'
 import { directionsLinks } from '../lib/maps'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/myEvents'
+import { DEFAULT_ACCENT, accentStyle } from '../lib/color'
 
-function EventLocation({ lat, lng }) {
+function EventLocation({ lat, lng, accent }) {
   const links = directionsLinks(lat, lng)
-  const btn = 'flex-1 rounded-xl py-2 text-center text-sm font-semibold text-white'
   return (
     <div className="space-y-2 pt-3">
       <EventMap lat={lat} lng={lng} />
       <div className="flex gap-2">
-        <a href={links.google} target="_blank" rel="noreferrer" className={`${btn} bg-blue-600 hover:bg-blue-700`}>Cómo llegar</a>
+        <a href={links.google} target="_blank" rel="noreferrer" className="flex-1 rounded-xl py-2 text-center text-sm font-semibold hover:brightness-95" style={accentStyle(accent)}>Cómo llegar</a>
       </div>
     </div>
   )
@@ -30,7 +30,7 @@ export function EventCard({ event, children }) {
         {event.event_date && <p className="text-stone-600">📅 {formatDate(event.event_date)}</p>}
         {event.location && <p className="text-stone-600">📍 {event.location}</p>}
         {event.description && <p className="whitespace-pre-line pt-2">{event.description}</p>}
-        {event.lat != null && event.lng != null && <EventLocation lat={event.lat} lng={event.lng} />}
+        {event.lat != null && event.lng != null && <EventLocation lat={event.lat} lng={event.lng} accent={event.accent_color} />}
         {children}
       </div>
     </article>
@@ -66,12 +66,13 @@ function OpenCover({ event, onOpen }) {
       <BlurredBackground src={event.image_url} />
       <div className="w-full max-w-sm rounded-3xl bg-white/80 p-8 text-center shadow-xl shadow-rose-900/10 ring-1 ring-black/5 backdrop-blur">
         <p className="text-5xl">💌</p>
-        <p className="mt-4 text-sm font-medium uppercase tracking-wide text-rose-600">Estás invitado a</p>
+        <p className="mt-4 text-sm font-medium uppercase tracking-wide" style={{ color: event.accent_color || DEFAULT_ACCENT }}>Estás invitado a</p>
         <h1 className="mt-1 text-2xl font-bold">{event.title}</h1>
         <button
           onClick={onOpen}
           autoFocus
-          className="mt-6 w-full animate-pulse rounded-xl bg-rose-600 py-3 text-lg font-semibold text-white hover:bg-rose-700 focus:animate-none"
+          className="mt-6 w-full animate-pulse rounded-xl py-3 text-lg font-semibold hover:brightness-95 focus:animate-none"
+          style={accentStyle(event.accent_color)}
         >
           Abrir invitación
         </button>
@@ -149,7 +150,7 @@ export default function Invite() {
   useEffect(() => {
     supabase
       .from('events')
-      .select('id, title, description, event_date, location, image_url, lat, lng, music_url')
+      .select('id, title, description, event_date, location, image_url, lat, lng, music_url, accent_color')
       .eq('id', id)
       .maybeSingle()
       .then(({ data }) => {
@@ -248,7 +249,8 @@ export default function Invite() {
               {error && <p className="text-sm text-red-600">{error}</p>}
               <button
                 disabled={sending}
-                className="w-full rounded-xl bg-rose-600 py-3 text-lg font-semibold text-white hover:bg-rose-700 disabled:opacity-60"
+                className="w-full rounded-xl py-3 text-lg font-semibold hover:brightness-95 disabled:opacity-60"
+                style={accentStyle(event.accent_color)}
               >
                 {sending ? 'Confirmando…' : 'Confirmar asistencia'}
               </button>

@@ -30,7 +30,7 @@ export default function Admin() {
     async function load() {
       const { data: ev } = await supabase
         .from('events')
-        .select('id, title, description, event_date, location, image_url, lat, lng, music_url')
+        .select('id, title, description, event_date, location, image_url, lat, lng, music_url, accent_color')
         .eq('id', id)
         .maybeSingle()
       if (!ev || !token) return setStatus('denied')
@@ -71,6 +71,7 @@ export default function Admin() {
       p_lat: values.lat,
       p_lng: values.lng,
       p_music_url: values.music_url,
+      p_accent_color: values.accent_color,
     })
     if (error) throw error
     if (!ok) throw new Error('Llave de organizador no válida')
