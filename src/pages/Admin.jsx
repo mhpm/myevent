@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { removeMyEvent, saveMyEvent } from '../lib/myEvents'
 import { EventCard } from './Invite'
+import EventForm from '../components/EventForm'
 
 export default function Admin() {
   const { id } = useParams()
@@ -14,6 +15,7 @@ export default function Admin() {
   const [rsvps, setRsvps] = useState([])
   const [status, setStatus] = useState('loading') // loading | ready | denied
   const [copied, setCopied] = useState('')
+  const [editing, setEditing] = useState(false)
 
   const inviteLink = `${window.location.origin}/e/${id}`
   const adminLink = `${window.location.origin}/admin/${id}?t=${token}`
@@ -51,6 +53,23 @@ export default function Admin() {
     if (!confirm(`¿Quitar a ${r.name} de la lista?`)) return
     await supabase.rpc('delete_rsvp', { p_rsvp_id: r.id, p_token: token })
     loadRsvps()
+  }
+
+  async function saveEdit(values) {
+    const { data: ok, error } = await supabase.rpc('update_event', {
+      p_event_id: id,
+      p_token: token,
+      p_title: values.title,
+      p_description: values.description,
+      p_event_date: values.event_date,
+      p_location: values.location,
+      p_image_url: values.image_url,
+    })
+    if (error) throw error
+    if (!ok) throw new Error('Llave de organizador no válida')
+    setEvent({ ...event, ...values })
+    saveMyEvent({ id, token, title: values.title, event_date: values.event_date })
+    setEditing(false)
   }
 
   async function deleteEvent() {
@@ -119,10 +138,27 @@ export default function Admin() {
         )}
       </section>
 
-      <div>
-        <h2 className="mb-2 text-sm font-semibold text-stone-500">Así ven tus invitados la invitación</h2>
-        <EventCard event={event} />
-      </div>
+      {editing ? (
+        <EventForm
+          eventId={id}
+          initial={event}
+          heading="Editar evento"
+          submitLabel="Guardar cambios"
+          savingLabel="Guardando…"
+          onSave={saveEdit}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-stone-500">Así ven tus invitados la invitación</h2>
+            <button onClick={() => setEditing(true)} className="rounded-xl bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm hover:ring-2 hover:ring-rose-200">
+              ✏️ Editar evento
+            </button>
+          </div>
+          <EventCard event={event} />
+        </div>
+      )}
 
       <button onClick={deleteEvent} className="w-full text-sm text-red-600 hover:underline">Eliminar evento</button>
     </main>
