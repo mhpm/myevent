@@ -14,7 +14,6 @@ function EventLocation({ lat, lng }) {
       <EventMap lat={lat} lng={lng} />
       <div className="flex gap-2">
         <a href={links.google} target="_blank" rel="noreferrer" className={`${btn} bg-blue-600 hover:bg-blue-700`}>Cómo llegar</a>
-        <a href={links.waze} target="_blank" rel="noreferrer" className={`${btn} bg-sky-500 hover:bg-sky-600`}>Abrir en Waze</a>
       </div>
     </div>
   )
