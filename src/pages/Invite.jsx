@@ -1,8 +1,24 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import confetti from 'canvas-confetti'
+import { EventMap } from '../components/Map'
+import { directionsLinks } from '../lib/maps'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/myEvents'
+
+function EventLocation({ lat, lng }) {
+  const links = directionsLinks(lat, lng)
+  const btn = 'flex-1 rounded-xl py-2 text-center text-sm font-semibold text-white'
+  return (
+    <div className="space-y-2 pt-3">
+      <EventMap lat={lat} lng={lng} />
+      <div className="flex gap-2">
+        <a href={links.google} target="_blank" rel="noreferrer" className={`${btn} bg-blue-600 hover:bg-blue-700`}>Cómo llegar</a>
+        <a href={links.waze} target="_blank" rel="noreferrer" className={`${btn} bg-sky-500 hover:bg-sky-600`}>Abrir en Waze</a>
+      </div>
+    </div>
+  )
+}
 
 export function EventCard({ event, children }) {
   return (
@@ -15,6 +31,7 @@ export function EventCard({ event, children }) {
         {event.event_date && <p className="text-stone-600">📅 {formatDate(event.event_date)}</p>}
         {event.location && <p className="text-stone-600">📍 {event.location}</p>}
         {event.description && <p className="whitespace-pre-line pt-2">{event.description}</p>}
+        {event.lat != null && event.lng != null && <EventLocation lat={event.lat} lng={event.lng} />}
         {children}
       </div>
     </article>
@@ -56,7 +73,7 @@ export default function Invite() {
   useEffect(() => {
     supabase
       .from('events')
-      .select('id, title, description, event_date, location, image_url')
+      .select('id, title, description, event_date, location, image_url, lat, lng')
       .eq('id', id)
       .maybeSingle()
       .then(({ data }) => {

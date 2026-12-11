@@ -8,6 +8,8 @@ create table if not exists public.events (
   event_date  timestamptz,
   location    text,
   image_url   text,
+  lat         double precision,
+  lng         double precision,
   admin_token uuid not null default gen_random_uuid(),
   created_at  timestamptz not null default now()
 );
@@ -34,7 +36,7 @@ drop policy if exists "ver eventos" on public.events;
 create policy "ver eventos" on public.events for select to anon, authenticated using (true);
 
 revoke select on public.events from anon, authenticated;
-grant select (id, title, description, event_date, location, image_url, created_at)
+grant select (id, title, description, event_date, location, image_url, lat, lng, created_at)
   on public.events to anon, authenticated;
 
 -- 3) Permisos de confirmaciones: cualquiera puede confirmar,
@@ -79,7 +81,6 @@ create policy "subir invitaciones" on storage.objects for insert to anon, authen
   with check (bucket_id = 'invitaciones');
 
 -- 6) Editar evento
-
 create or replace function public.update_event(
   p_event_id    uuid,
   p_token       uuid,
@@ -87,7 +88,9 @@ create or replace function public.update_event(
   p_description text,
   p_event_date  timestamptz,
   p_location    text,
-  p_image_url   text
+  p_image_url   text,
+  p_lat         double precision default null,
+  p_lng         double precision default null
 )
 returns boolean
 language plpgsql security definer set search_path = public as $$
@@ -101,12 +104,14 @@ begin
     description = nullif(trim(p_description), ''),
     event_date  = p_event_date,
     location    = nullif(trim(p_location), ''),
-    image_url   = p_image_url
+    image_url   = p_image_url,
+    lat         = p_lat,
+    lng         = p_lng
   where id = p_event_id and admin_token = p_token;
 
   return found;
 end;
 $$;
 
-grant execute on function public.update_event(uuid, uuid, text, text, timestamptz, text, text)
+grant execute on function public.update_event(uuid, uuid, text, text, timestamptz, text, text, double precision, double precision)
   to anon, authenticated;

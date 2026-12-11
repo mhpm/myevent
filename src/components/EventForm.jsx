@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { LocationPicker } from './Map'
 
 const input =
   'w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none focus:border-rose-400 focus:ring-2 focus:ring-rose-200'
@@ -31,6 +32,9 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
     location: initial?.location ?? '',
     description: initial?.description ?? '',
   })
+  const [coords, setCoords] = useState(
+    initial?.lat != null && initial?.lng != null ? { lat: initial.lat, lng: initial.lng } : null,
+  )
   const [imageUrl, setImageUrl] = useState(initial?.image_url ?? null)
   const [image, setImage] = useState(null)
   const [preview, setPreview] = useState(initial?.image_url ?? null)
@@ -71,6 +75,8 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
         location: form.location.trim() || null,
         event_date: form.event_date ? new Date(form.event_date).toISOString() : null,
         image_url,
+        lat: coords?.lat ?? null,
+        lng: coords?.lng ?? null,
       })
     } catch (err) {
       console.error(err)
@@ -97,6 +103,11 @@ export default function EventForm({ eventId, initial, heading, submitLabel, savi
           <span className="mb-1 block text-sm font-medium">Lugar</span>
           <input className={input} value={form.location} onChange={update('location')} placeholder="Casa de Pedro" />
         </label>
+      </div>
+
+      <div>
+        <span className="mb-1 block text-sm font-medium">Ubicación en el mapa</span>
+        <LocationPicker value={coords} onChange={setCoords} />
       </div>
 
       <label className="block">
