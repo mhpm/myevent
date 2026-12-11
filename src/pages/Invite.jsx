@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import confetti from 'canvas-confetti'
 import { supabase } from '../lib/supabase'
 import { formatDate } from '../lib/myEvents'
 
 export function EventCard({ event, children }) {
   return (
-    <article className="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <article className="overflow-hidden rounded-2xl bg-white shadow-xl shadow-rose-900/10 ring-1 ring-black/5">
       {event.image_url && (
         <img src={event.image_url} alt={`Invitación: ${event.title}`} className="w-full object-contain" />
       )}
@@ -17,6 +18,28 @@ export function EventCard({ event, children }) {
         {children}
       </div>
     </article>
+  )
+}
+
+function celebrate() {
+  const colors = ['#e11d48', '#f472b6', '#facc15', '#a78bfa', '#38bdf8']
+  const base = { colors, disableForReducedMotion: true, zIndex: 50 }
+  confetti({ ...base, particleCount: 120, spread: 80, startVelocity: 45, origin: { y: 0.7 } })
+  // dos cañones laterales un instante después
+  setTimeout(() => {
+    confetti({ ...base, particleCount: 60, angle: 60, spread: 60, origin: { x: 0, y: 0.8 } })
+    confetti({ ...base, particleCount: 60, angle: 120, spread: 60, origin: { x: 1, y: 0.8 } })
+  }, 250)
+}
+
+// Imagen del evento como fondo desenfocado y tenue
+function BlurredBackground({ src }) {
+  if (!src) return null
+  return (
+    <div aria-hidden="true" className="fixed inset-0 -z-10 overflow-hidden">
+      <img src={src} alt="" className="h-full w-full scale-125 object-cover blur-3xl saturate-150" />
+      <div className="absolute inset-0 bg-white/55" />
+    </div>
   )
 }
 
@@ -57,13 +80,16 @@ export default function Invite() {
     }
     localStorage.setItem(doneKey, clean)
     setConfirmedAs(clean)
+    celebrate()
   }
 
   if (status === 'loading') return <p className="p-10 text-center text-stone-500">Cargando invitación…</p>
   if (status === 'notfound') return <p className="p-10 text-center text-stone-500">Esta invitación no existe o fue eliminada.</p>
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-8">
+    <main className="relative isolate min-h-screen px-4 py-8">
+      <BlurredBackground src={event.image_url} />
+      <div className="mx-auto max-w-xl">
       <EventCard event={event}>
         <div className="pt-4">
           {confirmedAs ? (
@@ -105,6 +131,7 @@ export default function Invite() {
           )}
         </div>
       </EventCard>
+      </div>
     </main>
   )
 }
